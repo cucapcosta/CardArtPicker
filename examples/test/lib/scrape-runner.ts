@@ -2,6 +2,7 @@ import { spawn, type ChildProcess } from "node:child_process"
 import { mkdir, readFile, writeFile, stat, rename, unlink } from "node:fs/promises"
 import { dirname, join, resolve } from "node:path"
 import { existsSync } from "node:fs"
+import { IndexFormatError, validateIndexFile } from "./mpc-index-file"
 
 const DATA_DIR = process.env.MPC_DATA_DIR ?? resolve(process.cwd(), "../../scripts")
 const INDEX_FILE = join(DATA_DIR, "mpcfill-index.json")
@@ -145,16 +146,20 @@ export async function startReindex(): Promise<{ ok: boolean; reason?: string }> 
 }
 
 export async function applyUpload(buf: Buffer): Promise<{ ok: boolean; reason?: string }> {
-  let parsed: unknown
-  try { parsed = JSON.parse(buf.toString("utf8")) }
-  catch { return { ok: false, reason: "not valid JSON" } }
-  if (!parsed || typeof parsed !== "object") return { ok: false, reason: "JSON must be object" }
-  const obj = parsed as Record<string, unknown>
-  if (!obj.card && !obj.token) return { ok: false, reason: "JSON missing card/token buckets" }
+  // Checked on disk, one name at a time: parsing the whole upload at once would hold every
+  // entry of the index in memory together (see lib/mpc-index-file.ts).
+  if (buf[firstNonSpace(buf)] !== 0x7b) return { ok: false, reason: "JSON must be object" }
 
   await mkdir(DATA_DIR, { recursive: true })
   const tmp = `${INDEX_FILE}.tmp`
   await writeFile(tmp, buf)
+  try {
+    await validateIndexFile(tmp)
+  } catch (e) {
+    await unlink(tmp).catch(() => {})
+    const reason = e instanceof IndexFormatError ? e.message : "not valid JSON"
+    return { ok: false, reason }
+  }
   await rename(tmp, INDEX_FILE)
 
   const meta: Meta = {
@@ -165,6 +170,12 @@ export async function applyUpload(buf: Buffer): Promise<{ ok: boolean; reason?: 
   }
   await saveMeta(meta)
   return { ok: true }
+}
+
+function firstNonSpace(buf: Buffer): number {
+  let i = 0
+  while (i < buf.length && (buf[i] === 0x20 || buf[i] === 0x0a || buf[i] === 0x0d || buf[i] === 0x09)) i++
+  return i
 }
 
 export const paths = { DATA_DIR, INDEX_FILE }

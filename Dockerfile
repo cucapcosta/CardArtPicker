@@ -29,4 +29,6 @@ COPY --from=builder /app/examples/test/public ./examples/test/public
 COPY --from=builder /app/scripts ./scripts
 
 EXPOSE 3000
-CMD ["node", "examples/test/server.js"]
+# Heap cap: without it V8 sizes the heap by the container's (large) memory limit and keeps
+# garbage around. The MPC index is read from disk per lookup, so the heap stays small.
+CMD ["node", "--max-old-space-size=192", "examples/test/server.js"]
