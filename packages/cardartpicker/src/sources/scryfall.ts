@@ -1,10 +1,7 @@
-import pLimit from "p-limit"
 import type { CardIdentifier, CardOption, Source, SourcePage, SourcePageOptions } from "../types.js"
 import { defineSource } from "./index.js"
 import { withRetry } from "../retry.js"
 import { fetchWithTimeout, USER_AGENT } from "./fetch.js"
-
-const scryfallLimit = pLimit(3)
 
 type ScryfallCard = {
   id: string
@@ -58,8 +55,32 @@ class ScryfallError extends Error {
   }
 }
 
-async function searchOnce(q: string): Promise<ScryfallCard[]> {
-  const url = `https://api.scryfall.com/cards/search?unique=prints&q=${encodeURIComponent(q)}`
+// https://scryfall.com/docs/api/rate-limits: searches and collections are limited to 2 per second. Going
+// over blocks the app for 30 seconds, and keeping at it can get it banned.
+const REQUEST_INTERVAL_MS = 500
+const BLOCKED_MS = 30_000
+let nextRequestAt = 0
+let blockedUntil = 0
+
+/** Runs `fn` in the next free request slot, or fails without a request while Scryfall is blocking us. */
+async function scryfallSlot<T>(fn: () => Promise<T>): Promise<T> {
+  const now = Date.now()
+  const at = Math.max(now, nextRequestAt)
+  nextRequestAt = at + REQUEST_INTERVAL_MS
+  await new Promise(r => setTimeout(r, at - now))
+  if (Date.now() < blockedUntil) throw new ScryfallError(429, "Scryfall 429: waiting for the rate limit to clear")
+  try {
+    return await fn()
+  } catch (e) {
+    if (e instanceof ScryfallError && e.status === 429) {
+      blockedUntil = Date.now() + Math.max(BLOCKED_MS, e.retryAfterMs ?? 0)
+    }
+    throw e
+  }
+}
+
+async function searchOnce(q: string, unique: "prints" | "cards" = "prints"): Promise<ScryfallCard[]> {
+  const url = `https://api.scryfall.com/cards/search?unique=${unique}&q=${encodeURIComponent(q)}`
   const res = await fetchWithTimeout(url, {
     headers: { Accept: "application/json", "User-Agent": UA },
   })
@@ -73,13 +94,11 @@ async function searchOnce(q: string): Promise<ScryfallCard[]> {
   return body.data ?? []
 }
 
-function exactNameQuery(id: CardIdentifier): string {
-  const exact = `!"${id.name.replace(/"/g, "")}"`
-  return id.type === "token" ? `${exact} layout:token` : exact
-}
+const exactName = (id: CardIdentifier) => `!"${id.name.replace(/"/g, "")}"`
 
 async function fetchScryfallOnce(id: CardIdentifier): Promise<CardOption[]> {
-  const mapped = (await searchOnce(exactNameQuery(id))).map(mapCard)
+  const q = id.type === "token" ? `${exactName(id)} layout:token` : exactName(id)
+  const mapped = (await searchOnce(q)).map(mapCard)
   if (id.setHint) {
     const hint = id.setHint.toUpperCase()
     mapped.sort((a, b) => (b.meta.setCode === hint ? 1 : 0) - (a.meta.setCode === hint ? 1 : 0))
@@ -92,7 +111,8 @@ async function withScryfallRetry<T>(fn: () => Promise<T>): Promise<T> {
     try {
       return await fn()
     } catch (e) {
-      if (e instanceof ScryfallError && e.retryAfterMs) {
+      // A 429 isn't retried: scryfallSlot holds back every request until it clears.
+      if (e instanceof ScryfallError && e.status !== 429 && e.retryAfterMs) {
         await new Promise(r => setTimeout(r, e.retryAfterMs))
       }
       throw e
@@ -102,15 +122,14 @@ async function withScryfallRetry<T>(fn: () => Promise<T>): Promise<T> {
     baseDelayMs: 250,
     shouldRetry: e => {
       if (!(e instanceof ScryfallError)) return true
-      return e.status === 429 || e.status >= 500
+      return e.status >= 500
     },
   })
 }
 
-// Retry (and its backoff sleeps) wraps the limiter acquisition, so a sleeping
-// retry never occupies one of the 3 concurrency slots.
+// Retry wraps the slot acquisition, so every attempt is paced like a new request.
 async function fetchScryfall(id: CardIdentifier): Promise<CardOption[]> {
-  return withScryfallRetry(() => scryfallLimit(() => fetchScryfallOnce(id)))
+  return withScryfallRetry(() => scryfallSlot(() => fetchScryfallOnce(id)))
 }
 
 type CacheEntry = { value: CardOption[]; expiresAt: number }
@@ -156,6 +175,8 @@ async function getFullList(id: CardIdentifier): Promise<CardOption[]> {
 }
 
 const COLLECTION_CHUNK = 75
+/** How long getDefaults waits for one-by-one searches; below the picker's default source timeout. */
+const SEARCH_BUDGET_MS = 8_000
 
 type CollectionResponse = { data?: ScryfallCard[]; not_found?: unknown[] }
 
@@ -177,13 +198,56 @@ async function fetchCollectionOnce(identifiers: CollectionIdentifier[]): Promise
 }
 
 async function fetchCollection(identifiers: CollectionIdentifier[]): Promise<ScryfallCard[]> {
-  return withScryfallRetry(() => scryfallLimit(() => fetchCollectionOnce(identifiers)))
+  return withScryfallRetry(() => scryfallSlot(() => fetchCollectionOnce(identifiers)))
 }
 
 function matchesRequestedName(requested: string, card: ScryfallCard): boolean {
   const want = requested.toLowerCase()
   const got = card.name.toLowerCase()
   return got === want || got.split(" // ")[0] === want
+}
+
+type NameRequest = { id: CardIdentifier; resolve: (cards: ScryfallCard[]) => void; reject: (e: unknown) => void }
+
+/** Scryfall caps a query at 1000 characters; this leaves room for the filters. */
+const NAME_BATCH_CHARS = 900
+const nameQueues = new Map<string, NameRequest[]>()
+
+/** Cards whose printed name in `language` is the requested one, asked together with the other names waiting. */
+function findByPrintedName(id: CardIdentifier, language: string): Promise<ScryfallCard[]> {
+  return new Promise((resolve, reject) => {
+    const key = `${id.type}:${language}`
+    const waiting = nameQueues.get(key)
+    if (waiting) {
+      waiting.push({ id, resolve, reject })
+      return
+    }
+    const queue: NameRequest[] = [{ id, resolve, reject }]
+    nameQueues.set(key, queue)
+    void drainNames(queue, id.type, language).finally(() => nameQueues.delete(key))
+  })
+}
+
+async function drainNames(queue: NameRequest[], type: CardIdentifier["type"], language: string): Promise<void> {
+  while (queue.length > 0) {
+    const batch: NameRequest[] = []
+    try {
+      const cards = await withScryfallRetry(() => scryfallSlot(() => {
+        // Filled only when the slot opens, to take in every name that came meanwhile.
+        let chars = batch.reduce((n, r) => n + exactName(r.id).length + 4, 0)
+        while (queue[0] && (batch.length === 0 || chars + exactName(queue[0].id).length <= NAME_BATCH_CHARS)) {
+          chars += exactName(queue[0].id).length + 4
+          batch.push(queue.shift()!)
+        }
+        const names = batch.map(r => exactName(r.id)).join(" or ")
+        // game:paper leaves out Arena's rebalanced versions, which share the printed name.
+        return searchOnce(`(${names})${type === "token" ? " layout:token" : ""} lang:${language} game:paper`, "cards")
+      }))
+      for (const r of batch) r.resolve(cards)
+    } catch (e) {
+      for (const r of batch.length > 0 ? batch : queue.splice(0)) r.reject(e)
+    }
+  }
 }
 
 function foldName(name: string): string {
@@ -274,25 +338,28 @@ export const scryfall: Source = defineSource({
       }
     })
 
-    await Promise.all(searched.map(async id => {
+    const searches = Promise.all(searched.map(async id => {
       const all = await getFullList(id).catch(() => [])
       const first = all[0]
       if (first) hits.set(`${id.type}:${id.name.toLowerCase()}`, first)
     }))
+    // Searches wait their turn; a long list of them must not cost the hits already here.
+    let timer: ReturnType<typeof setTimeout> | undefined
+    await Promise.race([searches, new Promise(r => { timer = setTimeout(r, SEARCH_BUDGET_MS) })])
+    clearTimeout(timer)
 
-    return hits
+    return new Map(hits)
   },
   async resolveName(id: CardIdentifier, language: string): Promise<string | null> {
-    // game:paper leaves out Arena's rebalanced versions, which share the printed name.
-    const search = (q: string) =>
-      withScryfallRetry(() => scryfallLimit(() => searchOnce(`${q} lang:${language} game:paper`)))
-    const cards = await search(exactNameQuery(id))
+    const cards = await findByPrintedName(id, language)
     const names = new Set(cards.map(c => englishNameFor(id.name, c)).filter(n => n !== null))
     if (names.size === 0 && id.type === "token") {
       // Scryfall has next to no tokens in other languages, but cards printed with the same types do have them.
       const words = foldName(id.name).split(" ").filter(Boolean)
+      if (words.length === 0) return null
       // Newest first: type translations have been stable since about 2008, not before.
-      return words.length ? englishSubtypes(words, await search(`${printedTypeQuery(words)} order:released`)) : null
+      const q = `${printedTypeQuery(words)} order:released lang:${language} game:paper`
+      return englishSubtypes(words, await withScryfallRetry(() => scryfallSlot(() => searchOnce(q))))
     }
     // Two cards can share a translated name; guessing would print the wrong one.
     return names.size === 1 ? [...names][0]! : null

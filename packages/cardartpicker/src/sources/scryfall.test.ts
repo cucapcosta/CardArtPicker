@@ -193,7 +193,26 @@ describe("scryfall resolveName", () => {
       { id: "2", name: "Counterspell", printed_name: "Contramágica" },
     ])
     expect(await scryfall.resolveName!({ name: "contramagica", type: "card" }, "pt")).toBe("Counterspell")
-    expect(queries).toEqual([`!"contramagica" lang:pt game:paper`])
+    expect(queries).toEqual([`(!"contramagica") lang:pt game:paper`])
+  })
+
+  it("asks for names requested together in one query", async () => {
+    const queries = respond([
+      { id: "1", name: "Counterspell", printed_name: "Contramágica" },
+      { id: "2", name: "Sol Ring", printed_name: "Anel Solar" },
+    ])
+    const names = await Promise.all(["Anel Solar", "Nada", "Contramágica"].map(name =>
+      scryfall.resolveName!({ name, type: "card" }, "pt")))
+    expect(names).toEqual(["Sol Ring", null, "Counterspell"])
+    expect(queries).toEqual([`(!"Anel Solar" or !"Nada" or !"Contramágica") lang:pt game:paper`])
+  })
+
+  it("splits a long list of names into queries Scryfall accepts", async () => {
+    const queries = respond([])
+    await Promise.all(Array.from({ length: 60 }, (_, i) =>
+      scryfall.resolveName!({ name: `Uma Carta de Nome Longo ${i}`, type: "card" }, "pt")))
+    expect(queries.length).toBeLessThanOrEqual(3)
+    for (const q of queries) expect(q.length).toBeLessThanOrEqual(1000)
   })
 
   it("maps one face to the front name and both faces to the full name", async () => {
@@ -235,7 +254,7 @@ describe("scryfall resolveName", () => {
     ])
     expect(await scryfall.resolveName!({ name: "Tesouro", type: "token" }, "pt")).toBe("Treasure")
     expect(queries).toHaveLength(2)
-    expect(queries[0]).toContain(`!"Tesouro" layout:token`)
+    expect(queries[0]).toContain(`(!"Tesouro") layout:token`)
   })
 
   it("matches token types without accents and in any order", async () => {
@@ -257,5 +276,27 @@ describe("scryfall resolveName", () => {
     expect(await scryfall.resolveName!({ name: "Serpente", type: "token" }, "pt")).toBeNull()
     respondWithTypes([["Creature — Eldrazi Drone", "Criatura — Eldrazi Zangão"]])
     expect(await scryfall.resolveName!({ name: "Zangão", type: "token" }, "pt")).toBeNull()
+  })
+})
+
+// Last in the file: it leaves the source waiting out the block.
+describe("scryfall rate limit", () => {
+  it("spaces requests and stops sending them after a 429", async () => {
+    const times: number[] = []
+    let status = 200
+    server.use(http.get("https://api.scryfall.com/cards/search", () => {
+      times.push(Date.now())
+      return status === 200 ? HttpResponse.json(solRing) : new HttpResponse(null, { status })
+    }))
+    const load = (name: string) => scryfall.getOptions({ name, type: "card" })
+    await Promise.all([load("Pace 1"), load("Pace 2"), load("Pace 3")])
+    expect(times).toHaveLength(3)
+    expect(times[2]! - times[0]!).toBeGreaterThan(900)
+
+    status = 429
+    await expect(load("Blocked 1")).rejects.toThrow("429")
+    await expect(load("Blocked 2")).rejects.toThrow("429")
+    await expect(scryfall.resolveName!({ name: "Bloqueada", type: "card" }, "pt")).rejects.toThrow("429")
+    expect(times).toHaveLength(4)
   })
 })
