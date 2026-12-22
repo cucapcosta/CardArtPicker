@@ -71,7 +71,7 @@ Hits `GET /cards/search?unique=prints&q=!"{name}"` with exact-name match.
 - DFC handling: maps `card_faces[0].image_uris.png` to `imageUrl`, `card_faces[1].image_uris.png` to `backImageUrl`.
 - `setHint` is used to **boost** matching prints to the front of the array, never to filter. Users can still cycle to other prints.
 - 404 from Scryfall (unknown card) returns `[]` — not an error. Other non-2xx throws.
-- `resolveName` turns a printed name in another language into the English one, ignoring accents and case. Used when the picker has [`nameLanguages`](../configuration.md#namelanguages-string).
+- `resolveName` turns a printed name in another language into the English one, ignoring accents and case. Tokens are matched by the types printed on cards. Used when the picker has [`nameLanguages`](../configuration.md#namelanguages-string).
 
 Source: `packages/cardartpicker/src/sources/scryfall.ts`.
 
