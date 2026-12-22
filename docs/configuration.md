@@ -67,6 +67,19 @@ Default: `10_000` (10 seconds). Per-source timeout enforced by `withTimeout` in 
 
 Set lower (e.g. `5000`) if you want to fail fast in production.
 
+### `nameLanguages?: string[]`
+
+Default: none. Languages, in order, in which a card may be named in the deck list, as [Scryfall language codes](https://scryfall.com/docs/api/languages).
+
+```ts
+createPicker({ sources: [scryfall, mpcFill], nameLanguages: ["pt"] })
+// "1 Anel Solar" now finds Sol Ring in every source
+```
+
+When no source has a card under the given name, the picker asks each source with a `resolveName` (built in: `scryfall`) for the English name and searches again with it. English names cost no extra request. The default print stays the English one, and the slot keeps the name as typed.
+
+A name that isn't printed in that language, or that two different cards share, stays not found. Portuguese tokens are not on Scryfall.
+
 ### `logger?: (level, event, ctx) => void`
 
 Default: `console.log` / `console.warn` / `console.error` with `[cardartpicker]` prefix.
