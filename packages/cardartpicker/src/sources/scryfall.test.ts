@@ -213,9 +213,49 @@ describe("scryfall resolveName", () => {
     expect(await scryfall.resolveName!({ name: "Mesmo Nome", type: "card" }, "pt")).toBeNull()
   })
 
-  it("only looks at tokens for a token", async () => {
-    const queries = respond([])
-    await scryfall.resolveName!({ name: "Tesouro", type: "token" }, "pt")
-    expect(queries[0]).toContain("layout:token")
+  /** No token has the name; cards printed with its types answer the second search. */
+  const respondWithTypes = (typeLines: Array<[english: string, printed?: string]>) => {
+    const queries: string[] = []
+    server.use(http.get("https://api.scryfall.com/cards/search", ({ request }) => {
+      const q = new URL(request.url).searchParams.get("q") ?? ""
+      queries.push(q)
+      if (q.includes("layout:token")) return new HttpResponse(null, { status: 404 })
+      return HttpResponse.json({
+        data: typeLines.map(([type_line, printed_type_line], i) => ({ id: `${i}`, name: `Card ${i}`, type_line, printed_type_line })),
+      })
+    }))
+    return queries
+  }
+
+  it("names a token after the types of cards printed with them", async () => {
+    const queries = respondWithTypes([
+      ["Artifact — Treasure", "Artefato — Tesouro"],
+      ["Artifact Creature — Treasure Dog", "Criatura Artefato — Tesouro Cão"],
+      ["Legendary Artifact — Powerstone"],
+    ])
+    expect(await scryfall.resolveName!({ name: "Tesouro", type: "token" }, "pt")).toBe("Treasure")
+    expect(queries).toHaveLength(2)
+    expect(queries[0]).toContain(`!"Tesouro" layout:token`)
+  })
+
+  it("matches token types without accents and in any order", async () => {
+    const queries = respondWithTypes([
+      ["Creature — Elf Warrior", "Criatura — Elfo Guerreiro"],
+      ["Legendary Creature — Elf Warrior", "Criatura Lendária — Elfo Guerreiro"],
+    ])
+    expect(await scryfall.resolveName!({ name: "Guerreiro Elfo", type: "token" }, "pt")).toBe("Elf Warrior")
+    respondWithTypes([["Creature — Dragon", "Criatura — Dragão"]])
+    expect(await scryfall.resolveName!({ name: "dragao", type: "token" }, "pt")).toBe("Dragon")
+    expect(queries[1]).toContain("t:/\\b[eéèêë]lf[oóòôõö]\\b/")
+  })
+
+  it("tolerates a rare outdated type but not a real disagreement", async () => {
+    const soldiers = Array.from({ length: 10 }, (): [string, string] => ["Creature — Soldier", "Criatura — Soldado"])
+    respondWithTypes([...soldiers, ["Creature — Snake Warrior", "Criatura — Soldado"]])
+    expect(await scryfall.resolveName!({ name: "Soldado", type: "token" }, "pt")).toBe("Soldier")
+    respondWithTypes([["Creature — Snake", "Criatura — Serpente"], ["Creature — Serpent", "Criatura — Serpente"]])
+    expect(await scryfall.resolveName!({ name: "Serpente", type: "token" }, "pt")).toBeNull()
+    respondWithTypes([["Creature — Eldrazi Drone", "Criatura — Eldrazi Zangão"]])
+    expect(await scryfall.resolveName!({ name: "Zangão", type: "token" }, "pt")).toBeNull()
   })
 })

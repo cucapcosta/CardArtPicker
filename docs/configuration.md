@@ -78,7 +78,9 @@ createPicker({ sources: [scryfall, mpcFill], nameLanguages: ["pt"] })
 
 When no source has a card under the given name, the picker asks each source with a `resolveName` (built in: `scryfall`) for the English name and searches again with it. English names cost no extra request. The default print stays the English one, and the slot keeps the name as typed.
 
-A name that isn't printed in that language, or that two different cards share, stays not found. Portuguese tokens are not on Scryfall.
+A name that isn't printed in that language, or that two different cards share, stays not found.
+
+Scryfall has no Portuguese tokens, so a token is found through the types printed on cards in that language: "Tesouro" is Treasure and "Elfo Guerreiro" is Elf Warrior. Tokens whose types aren't on any card in that language (in Portuguese: Blood, Map, Gold, Powerstone) or that have a name of their own still need the English name.
 
 ### `logger?: (level, event, ctx) => void`
 

@@ -10,12 +10,20 @@ type ScryfallCard = {
   id: string
   name: string
   printed_name?: string
+  type_line?: string
+  printed_type_line?: string
   set?: string
   collector_number?: string
   artist?: string
   lang?: string
   image_uris?: { png?: string; small?: string; normal?: string }
-  card_faces?: Array<{ name: string; printed_name?: string; image_uris?: { png?: string; small?: string } }>
+  card_faces?: Array<{
+    name: string
+    printed_name?: string
+    type_line?: string
+    printed_type_line?: string
+    image_uris?: { png?: string; small?: string }
+  }>
 }
 
 function mapCard(card: ScryfallCard): CardOption {
@@ -192,6 +200,43 @@ function englishNameFor(requested: string, card: ScryfallCard): string | null {
   return null
 }
 
+const LETTER_VARIANTS: Record<string, string> = {
+  a: "aáàâãä", c: "cç", e: "eéèêë", i: "iíìîï", n: "nñ", o: "oóòôõö", u: "uúùûü",
+}
+
+/** Type lines matching every word of a folded name, whole and with or without accents. */
+function printedTypeQuery(words: string[]): string {
+  return words.map(word => {
+    const pattern = [...word].map(ch => LETTER_VARIANTS[ch] ? `[${LETTER_VARIANTS[ch]}]` : ch).join("")
+    return `t:/\\b${pattern}\\b/`
+  }).join(" ")
+}
+
+const subtypesOf = (typeLine: string) => typeLine.split(/\s[—–-]\s/)[1]?.split(" ").filter(Boolean) ?? []
+
+/** Share of the cards printed with a type that must agree on its English one. Old prints carry since-changed types. */
+const TYPE_AGREEMENT = 0.9
+
+/**
+ * The English subtypes behind `words`, given cards printed with them. Most tokens are named by
+ * their subtypes ("Elf Warrior", "Treasure"), so this is the token's English name.
+ */
+function englishSubtypes(words: string[], cards: ScryfallCard[]): string | null {
+  const lines = cards
+    .flatMap(card => card.card_faces?.some(f => f.printed_type_line) ? card.card_faces : [card])
+    .filter(face => {
+      const printed = foldName(subtypesOf(face.printed_type_line ?? "").join(" ")).split(" ")
+      return words.every(w => printed.includes(w))
+    })
+    .map(face => subtypesOf(face.type_line ?? ""))
+  const agreed = [...new Set(lines.flat())].filter(type =>
+    lines.filter(line => line.includes(type)).length >= lines.length * TYPE_AGREEMENT)
+  // More types than words: the cards share one that wasn't asked for, so they don't tell which is which.
+  if (agreed.length === 0 || agreed.length > words.length) return null
+  const line = lines.find(l => agreed.every(type => l.includes(type)))
+  return line ? line.filter(type => agreed.includes(type)).join(" ") : null
+}
+
 export const scryfall: Source = defineSource({
   name: "Scryfall",
   async getOptions(id: CardIdentifier, opts: SourcePageOptions = {}): Promise<SourcePage> {
@@ -239,9 +284,16 @@ export const scryfall: Source = defineSource({
   },
   async resolveName(id: CardIdentifier, language: string): Promise<string | null> {
     // game:paper leaves out Arena's rebalanced versions, which share the printed name.
-    const q = `${exactNameQuery(id)} lang:${language} game:paper`
-    const cards = await withScryfallRetry(() => scryfallLimit(() => searchOnce(q)))
+    const search = (q: string) =>
+      withScryfallRetry(() => scryfallLimit(() => searchOnce(`${q} lang:${language} game:paper`)))
+    const cards = await search(exactNameQuery(id))
     const names = new Set(cards.map(c => englishNameFor(id.name, c)).filter(n => n !== null))
+    if (names.size === 0 && id.type === "token") {
+      // Scryfall has next to no tokens in other languages, but cards printed with the same types do have them.
+      const words = foldName(id.name).split(" ").filter(Boolean)
+      // Newest first: type translations have been stable since about 2008, not before.
+      return words.length ? englishSubtypes(words, await search(`${printedTypeQuery(words)} order:released`)) : null
+    }
     // Two cards can share a translated name; guessing would print the wrong one.
     return names.size === 1 ? [...names][0]! : null
   },
