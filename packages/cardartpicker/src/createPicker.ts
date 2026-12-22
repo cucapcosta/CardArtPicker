@@ -81,10 +81,51 @@ export function createPicker(config: PickerConfig): Picker {
     return promise
   }
 
+  type NameLookup = { ok: true; name: string | null } | { ok: false; source: string; error: { code: string; message: string } }
+
+  const nameLanguages = config.nameLanguages ?? []
+  const resolveLimit = pLimit(3)
+
+  /** English name for a card typed in one of `nameLanguages`; name null when no source recognises it. */
+  async function lookupName(id: CardIdentifier): Promise<NameLookup> {
+    const key = `name:${nameLanguages.join(",")}:${id.type}:${id.name.toLowerCase()}`
+    const cached = await cache.get<NameLookup>(key)
+    if (cached) return cached
+    let failure: NameLookup | null = null
+    for (const language of nameLanguages) {
+      for (const src of config.sources) {
+        const resolveName = src.resolveName?.bind(src)
+        if (!resolveName) continue
+        try {
+          const name = await resolveLimit(() => withTimeout(resolveName(id, language), resolved.sourceTimeoutMs))
+          if (name === null || name.toLowerCase() === id.name.toLowerCase()) continue
+          const found: NameLookup = { ok: true, name }
+          await cache.set(key, found, resolved.cacheTTL)
+          return found
+        } catch (e) {
+          const err = e as { code?: string; message?: string }
+          const error = { code: err.code ?? "error", message: err.message ?? String(e) }
+          logger("warn", "source.resolveName.failure", { source: src.name, ...error })
+          failure ??= { ok: false, source: src.name, error }
+        }
+      }
+    }
+    const outcome: NameLookup = failure ?? { ok: true, name: null }
+    await cache.set(key, outcome, NEGATIVE_TTL_SECONDS)
+    return outcome
+  }
+
   async function searchCard(id: CardIdentifier, opts: SourcePageOptions = {}): Promise<SourceResult[]> {
     const offset = Math.max(0, opts.offset ?? 0)
     const limit = Math.max(1, opts.limit ?? resolved.optionsPageSize)
-    return Promise.all(config.sources.map(s => getSourcePage(s, id, offset, limit)))
+    const search = (target: CardIdentifier) =>
+      Promise.all(config.sources.map(s => getSourcePage(s, target, offset, limit)))
+    const results = await search(id)
+    if (nameLanguages.length === 0 || results.some(r => r.ok && r.total > 0)) return results
+    const lookup = await lookupName(id)
+    if (lookup.ok) return lookup.name === null ? results : search({ ...id, name: lookup.name })
+    // Report the failed lookup, so an empty answer isn't cached downstream as "no such card".
+    return results.map(r => r.source === lookup.source ? lookup : r)
   }
 
   const defaultKey = (id: CardIdentifier) => `${id.type}:${id.name.toLowerCase()}`
@@ -92,7 +133,10 @@ export function createPicker(config: PickerConfig): Picker {
   // so a set-hinted default doesn't get served for hint-less requests of the same name.
   const defaultCacheKey = (id: CardIdentifier) => `default:${defaultKey(id)}:${(id.setHint ?? "").toLowerCase()}`
 
-  async function getDefaultPrints(ids: CardIdentifier[]): Promise<Record<string, CardOption | null>> {
+  async function findDefaultPrints(
+    ids: CardIdentifier[],
+    translate: boolean,
+  ): Promise<Record<string, CardOption | null>> {
     const result: Record<string, CardOption | null> = {}
     const pending = new Map<string, CardIdentifier>()
     for (const id of ids) {
@@ -132,11 +176,31 @@ export function createPicker(config: PickerConfig): Picker {
         await cache.set(defaultCacheKey(id), hit, resolved.cacheTTL)
       }
     }
+    if (translate && pending.size > 0) {
+      const english = new Map<string, CardIdentifier>()
+      await Promise.all([...pending].map(async ([k, id]) => {
+        const lookup = await lookupName(id)
+        if (lookup.ok && lookup.name !== null) english.set(k, { ...id, name: lookup.name })
+      }))
+      const prints = await findDefaultPrints([...english.values()], false)
+      for (const [k, target] of english) {
+        const hit = prints[defaultKey(target)]
+        const id = pending.get(k)
+        if (!hit || !id) continue
+        result[k] = hit
+        pending.delete(k)
+        await cache.set(defaultCacheKey(id), hit, resolved.cacheTTL)
+      }
+    }
     for (const [k, id] of pending) {
       result[k] = null
       await cache.set(defaultCacheKey(id), null, NEGATIVE_TTL_SECONDS)
     }
     return result
+  }
+
+  async function getDefaultPrints(ids: CardIdentifier[]): Promise<Record<string, CardOption | null>> {
+    return findDefaultPrints(ids, nameLanguages.length > 0)
   }
 
   async function getDefaultPrint(name: string, type: CardType = "card"): Promise<CardOption | null> {

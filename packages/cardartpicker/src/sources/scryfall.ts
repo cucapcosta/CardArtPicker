@@ -9,12 +9,13 @@ const scryfallLimit = pLimit(3)
 type ScryfallCard = {
   id: string
   name: string
+  printed_name?: string
   set?: string
   collector_number?: string
   artist?: string
   lang?: string
   image_uris?: { png?: string; small?: string; normal?: string }
-  card_faces?: Array<{ name: string; image_uris?: { png?: string; small?: string } }>
+  card_faces?: Array<{ name: string; printed_name?: string; image_uris?: { png?: string; small?: string } }>
 }
 
 function mapCard(card: ScryfallCard): CardOption {
@@ -49,9 +50,7 @@ class ScryfallError extends Error {
   }
 }
 
-async function fetchScryfallOnce(id: CardIdentifier): Promise<CardOption[]> {
-  const exact = `!"${id.name.replace(/"/g, "")}"`
-  const q = id.type === "token" ? `${exact} layout:token` : exact
+async function searchOnce(q: string): Promise<ScryfallCard[]> {
   const url = `https://api.scryfall.com/cards/search?unique=prints&q=${encodeURIComponent(q)}`
   const res = await fetchWithTimeout(url, {
     headers: { Accept: "application/json", "User-Agent": UA },
@@ -63,7 +62,16 @@ async function fetchScryfallOnce(id: CardIdentifier): Promise<CardOption[]> {
     throw new ScryfallError(res.status, `Scryfall ${res.status}: ${await res.text()}`, retryAfterMs)
   }
   const body = (await res.json()) as { data?: ScryfallCard[] }
-  const mapped = (body.data ?? []).map(mapCard)
+  return body.data ?? []
+}
+
+function exactNameQuery(id: CardIdentifier): string {
+  const exact = `!"${id.name.replace(/"/g, "")}"`
+  return id.type === "token" ? `${exact} layout:token` : exact
+}
+
+async function fetchScryfallOnce(id: CardIdentifier): Promise<CardOption[]> {
+  const mapped = (await searchOnce(exactNameQuery(id))).map(mapCard)
   if (id.setHint) {
     const hint = id.setHint.toUpperCase()
     mapped.sort((a, b) => (b.meta.setCode === hint ? 1 : 0) - (a.meta.setCode === hint ? 1 : 0))
@@ -170,6 +178,20 @@ function matchesRequestedName(requested: string, card: ScryfallCard): boolean {
   return got === want || got.split(" // ")[0] === want
 }
 
+function foldName(name: string): string {
+  return name.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()
+}
+
+/** The English name `card` goes by when asked for by a printed name, or null if that isn't what it says. */
+function englishNameFor(requested: string, card: ScryfallCard): string | null {
+  const want = foldName(requested)
+  const faces = card.card_faces?.map(f => f.printed_name ?? f.name) ?? []
+  if (foldName(card.printed_name ?? faces.join(" // ")) === want) return card.name
+  // Either face alone finds the card, which English deck lists name by its front.
+  if (faces.some(f => foldName(f) === want)) return card.name.split(" // ")[0]!
+  return null
+}
+
 export const scryfall: Source = defineSource({
   name: "Scryfall",
   async getOptions(id: CardIdentifier, opts: SourcePageOptions = {}): Promise<SourcePage> {
@@ -214,5 +236,13 @@ export const scryfall: Source = defineSource({
     }))
 
     return hits
+  },
+  async resolveName(id: CardIdentifier, language: string): Promise<string | null> {
+    // game:paper leaves out Arena's rebalanced versions, which share the printed name.
+    const q = `${exactNameQuery(id)} lang:${language} game:paper`
+    const cards = await withScryfallRetry(() => scryfallLimit(() => searchOnce(q)))
+    const names = new Set(cards.map(c => englishNameFor(id.name, c)).filter(n => n !== null))
+    // Two cards can share a translated name; guessing would print the wrong one.
+    return names.size === 1 ? [...names][0]! : null
   },
 })

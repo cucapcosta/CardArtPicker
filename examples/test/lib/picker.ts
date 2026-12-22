@@ -12,5 +12,6 @@ else sources.push(dynamicMpcSource)
 export const picker = createPicker({
   sources,
   uploadPersistence: "session",
+  nameLanguages: ["pt"],
   cacheTTL: 86_400,
 })

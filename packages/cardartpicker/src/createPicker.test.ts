@@ -200,3 +200,68 @@ describe("createPicker", () => {
     expect(a.getOptions).toHaveBeenCalledTimes(1)
   })
 })
+
+describe("createPicker nameLanguages", () => {
+  /** Knows Sol Ring only; resolveName maps the Portuguese name when asked in "pt". */
+  const makeTranslating = (): Source => ({
+    name: "A",
+    getOptions: vi.fn(async (id) => {
+      const hits = id.name === "Sol Ring" ? [opt("1", "A"), opt("2", "A")] : []
+      return { options: hits.slice(0, 1), total: hits.length, hasMore: hits.length > 1 }
+    }),
+    resolveName: vi.fn(async (id, language) =>
+      language === "pt" && id.name === "Anel Solar" ? "Sol Ring" : null),
+  })
+  const logger = () => {}
+
+  it("finds options and defaults under the English name, in every source", async () => {
+    const a = makeTranslating()
+    const b = makeSource("B", [])
+    const picker = createPicker({ sources: [a, b], nameLanguages: ["es", "pt"] })
+    const results = await picker.searchCard({ name: "Anel Solar", type: "card" })
+    expect(results[0]).toMatchObject({ ok: true, total: 2 })
+    expect(b.getOptions).toHaveBeenLastCalledWith(expect.objectContaining({ name: "Sol Ring" }), expect.anything())
+    const map = await picker.getDefaultPrints([
+      { name: "Anel Solar", setHint: "C21", type: "card" },
+      { name: "Nonexistent", type: "card" },
+    ])
+    expect(map["card:anel solar"]?.id).toBe("A:1")
+    expect(map["card:nonexistent"]).toBeNull()
+    expect(a.getOptions).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "Sol Ring", setHint: "C21" }), expect.anything())
+  })
+
+  it("resolves a name once across pages and defaults", async () => {
+    const a = makeTranslating()
+    const picker = createPicker({ sources: [a], nameLanguages: ["pt"] })
+    await picker.searchCard({ name: "Anel Solar", type: "card" })
+    await picker.searchCard({ name: "Anel Solar", type: "card" }, { offset: 1, limit: 1 })
+    await picker.getDefaultPrints([{ name: "Anel Solar", type: "card" }])
+    expect(a.resolveName).toHaveBeenCalledTimes(1)
+  })
+
+  it("doesn't translate by default, nor names a source already knows", async () => {
+    const off = makeTranslating()
+    const results = await createPicker({ sources: [off] }).searchCard({ name: "Anel Solar", type: "card" })
+    expect(results[0]).toMatchObject({ ok: true, total: 0 })
+    expect(off.resolveName).not.toHaveBeenCalled()
+
+    const on = makeTranslating()
+    const picker = createPicker({ sources: [on], nameLanguages: ["pt"] })
+    await picker.searchCard({ name: "Sol Ring", type: "card" })
+    await picker.getDefaultPrints([{ name: "Sol Ring", type: "card" }])
+    expect(on.resolveName).not.toHaveBeenCalled()
+  })
+
+  it("reports a failed lookup instead of an empty result", async () => {
+    const a: Source = { ...makeTranslating(), resolveName: vi.fn(async () => { throw new Error("boom") }) }
+    const b = makeSource("B", [])
+    const picker = createPicker({ sources: [a, b], nameLanguages: ["pt"], logger })
+    const results = await picker.searchCard({ name: "Anel Solar", type: "card" })
+    expect(results).toMatchObject([
+      { ok: false, source: "A", error: { message: "boom" } },
+      { ok: true, source: "B", total: 0 },
+    ])
+    expect(await picker.getDefaultPrint("Anel Solar")).toBeNull()
+  })
+})

@@ -39,6 +39,8 @@ export type Source = {
   getOptions(id: CardIdentifier, opts?: SourcePageOptions): Promise<SourcePage>
   /** Optional batch default-print lookup. Key: `${type}:${name.toLowerCase()}`. Missing key = no hit. */
   getDefaults?(ids: CardIdentifier[]): Promise<Map<string, CardOption>>
+  /** Optional: English name of a card given the name printed on it in `language` (e.g. "pt"). null = unknown or ambiguous. */
+  resolveName?(id: CardIdentifier, language: string): Promise<string | null>
   getImage?(optionId: string): Promise<ArrayBuffer>
 }
 
@@ -99,6 +101,8 @@ export type PickerConfig = {
   parserStrict?: boolean
   sourceTimeoutMs?: number
   optionsPageSize?: number
+  /** Languages to try, in order, when no source knows a card by the given name. Default: none. */
+  nameLanguages?: string[]
   logger?: Logger
   onDownloadStart?: (selections: Selection[]) => void
   onDownloadComplete?: (zip: Blob) => void

@@ -172,3 +172,50 @@ describe("scryfall getDefaults", () => {
     }
   })
 })
+
+describe("scryfall resolveName", () => {
+  const respond = (data: unknown[]) => {
+    const queries: string[] = []
+    server.use(http.get("https://api.scryfall.com/cards/search", ({ request }) => {
+      queries.push(new URL(request.url).searchParams.get("q") ?? "")
+      return data.length ? HttpResponse.json({ data }) : new HttpResponse(null, { status: 404 })
+    }))
+    return queries
+  }
+  const fireIce = {
+    id: "apc-128", name: "Fire // Ice",
+    card_faces: [{ name: "Fire", printed_name: "Fogo" }, { name: "Ice", printed_name: "Gelo" }],
+  }
+
+  it("maps a printed name to the English one, ignoring accents and case", async () => {
+    const queries = respond([
+      { id: "1", name: "Counterspell", printed_name: "Contramágica" },
+      { id: "2", name: "Counterspell", printed_name: "Contramágica" },
+    ])
+    expect(await scryfall.resolveName!({ name: "contramagica", type: "card" }, "pt")).toBe("Counterspell")
+    expect(queries).toEqual([`!"contramagica" lang:pt game:paper`])
+  })
+
+  it("maps one face to the front name and both faces to the full name", async () => {
+    respond([fireIce])
+    expect(await scryfall.resolveName!({ name: "Fogo", type: "card" }, "pt")).toBe("Fire")
+    expect(await scryfall.resolveName!({ name: "Gelo", type: "card" }, "pt")).toBe("Fire")
+    expect(await scryfall.resolveName!({ name: "Fogo // Gelo", type: "card" }, "pt")).toBe("Fire // Ice")
+  })
+
+  it("returns null for unknown and ambiguous names", async () => {
+    respond([])
+    expect(await scryfall.resolveName!({ name: "Nada", type: "card" }, "pt")).toBeNull()
+    respond([
+      { id: "1", name: "Card One", printed_name: "Mesmo Nome" },
+      { id: "2", name: "Card Two", printed_name: "Mesmo Nome" },
+    ])
+    expect(await scryfall.resolveName!({ name: "Mesmo Nome", type: "card" }, "pt")).toBeNull()
+  })
+
+  it("only looks at tokens for a token", async () => {
+    const queries = respond([])
+    await scryfall.resolveName!({ name: "Tesouro", type: "token" }, "pt")
+    expect(queries[0]).toContain("layout:token")
+  })
+})
