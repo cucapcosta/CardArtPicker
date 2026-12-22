@@ -84,7 +84,6 @@ export function createPicker(config: PickerConfig): Picker {
   type NameLookup = { ok: true; name: string | null } | { ok: false; source: string; error: { code: string; message: string } }
 
   const nameLanguages = config.nameLanguages ?? []
-  const resolveLimit = pLimit(3)
 
   /** English name for a card typed in one of `nameLanguages`; name null when no source recognises it. */
   async function lookupName(id: CardIdentifier): Promise<NameLookup> {
@@ -97,7 +96,7 @@ export function createPicker(config: PickerConfig): Picker {
         const resolveName = src.resolveName?.bind(src)
         if (!resolveName) continue
         try {
-          const name = await resolveLimit(() => withTimeout(resolveName(id, language), resolved.sourceTimeoutMs))
+          const name = await withTimeout(resolveName(id, language), resolved.sourceTimeoutMs)
           if (name === null || name.toLowerCase() === id.name.toLowerCase()) continue
           const found: NameLookup = { ok: true, name }
           await cache.set(key, found, resolved.cacheTTL)
