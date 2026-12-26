@@ -1,0 +1,37 @@
+name: fotos-temporarias
+on:
+  push:
+    branches: [tmp/proposta-fotos]
+permissions:
+  contents: write
+jobs:
+  tour:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter cardartpicker build && pnpm --filter test build
+      - run: |
+          cp -r examples/test/.next/static examples/test/.next/standalone/examples/test/.next/static
+          mkdir -p /tmp/data tour/out
+          curl -sSf -o /tmp/data/mpcfill-index.json https://mtg.forjadeguerra.com.br/api/index-json
+      - run: cd tour && npm init -y >/dev/null && npm i --no-save playwright@1 && npx playwright install --with-deps chromium && sudo apt-get install -y poppler-utils >/dev/null
+      - run: |
+          cd examples/test/.next/standalone
+          PORT=3000 HOSTNAME=127.0.0.1 NODE_ENV=production MPC_DATA_DIR=/tmp/data MPC_FILL_INDEX_FILE=/tmp/data/mpcfill-index.json node --max-old-space-size=192 examples/test/server.js > "$GITHUB_WORKSPACE/tour/out/servidor.log" 2>&1 &
+          echo $! > /tmp/pid; sleep 4
+          cd "$GITHUB_WORKSPACE/tour" && PID=$(cat /tmp/pid) node tour.mjs
+          true
+      - if: always()
+        run: |
+          git config user.name cucapcosta
+          git config user.email 159059515+cucapcosta@users.noreply.github.com
+          git checkout --orphan tmp/proposta-fotos-saida
+          git rm -rfq --cached . || true
+          git add -f tour/out
+          git commit -qm "fotos temporárias"
+          git push -f origin tmp/proposta-fotos-saida
