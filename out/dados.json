@@ -1,0 +1,275 @@
+{
+ "lh3 1taR3 400": {
+  "ok": true,
+  "tipo": "image/png",
+  "kB": 300,
+  "dim": "400x546",
+  "ms": 853
+ },
+ "lh3 1taR3 500": {
+  "ok": true,
+  "tipo": "image/png",
+  "kB": 462,
+  "dim": "500x682",
+  "ms": 756
+ },
+ "lh3 1taR3 900": {
+  "ok": true,
+  "tipo": "image/png",
+  "kB": 1397,
+  "dim": "900x1228",
+  "ms": 1183
+ },
+ "lh3 1taR3 1600": {
+  "ok": true,
+  "tipo": "image/png",
+  "kB": 3758,
+  "dim": "1600x2184",
+  "ms": 2389
+ },
+ "lh3 1J9UO 400": {
+  "ok": true,
+  "tipo": "image/jpeg",
+  "kB": 52,
+  "dim": "400x544",
+  "ms": 105
+ },
+ "lh3 1J9UO 500": {
+  "ok": true,
+  "tipo": "image/jpeg",
+  "kB": 73,
+  "dim": "500x680",
+  "ms": 436
+ },
+ "lh3 1J9UO 900": {
+  "ok": true,
+  "tipo": "image/jpeg",
+  "kB": 176,
+  "dim": "900x1224",
+  "ms": 512
+ },
+ "lh3 1J9UO 1600": {
+  "ok": true,
+  "tipo": "image/jpeg",
+  "kB": 401,
+  "dim": "1600x2176",
+  "ms": 335
+ },
+ "lh3 16VO6 400": {
+  "ok": true,
+  "tipo": "image/jpeg",
+  "kB": 55,
+  "dim": "400x544",
+  "ms": 421
+ },
+ "lh3 16VO6 500": {
+  "ok": true,
+  "tipo": "image/jpeg",
+  "kB": 80,
+  "dim": "500x680",
+  "ms": 451
+ },
+ "lh3 16VO6 900": {
+  "ok": true,
+  "tipo": "image/jpeg",
+  "kB": 199,
+  "dim": "900x1224",
+  "ms": 521
+ },
+ "lh3 16VO6 1600": {
+  "ok": true,
+  "tipo": "image/jpeg",
+  "kB": 426,
+  "dim": "1600x2176",
+  "ms": 302
+ },
+ "proxy 1taR3 500": {
+  "ok": true,
+  "tipo": "image/png",
+  "kB": 462,
+  "dim": "500x682",
+  "ms": 405
+ },
+ "proxy 1taR3 1600": {
+  "ok": true,
+  "tipo": "image/png",
+  "kB": 3758,
+  "dim": "1600x2184",
+  "ms": 1409
+ },
+ "proxy 1J9UO 500": {
+  "ok": true,
+  "tipo": "image/jpeg",
+  "kB": 73,
+  "dim": "500x680",
+  "ms": 165
+ },
+ "proxy 1J9UO 1600": {
+  "ok": true,
+  "tipo": "image/jpeg",
+  "kB": 401,
+  "dim": "1600x2176",
+  "ms": 383
+ },
+ "proxy 16VO6 500": {
+  "ok": true,
+  "tipo": "image/jpeg",
+  "kB": 80,
+  "dim": "500x680",
+  "ms": 131
+ },
+ "proxy 16VO6 1600": {
+  "ok": true,
+  "tipo": "image/jpeg",
+  "kB": 426,
+  "dim": "1600x2176",
+  "ms": 330
+ },
+ "parse": {
+  "mainboard": [
+   {
+    "quantity": 1,
+    "name": "Brainstorm",
+    "type": "card"
+   },
+   {
+    "quantity": 1,
+    "name": "Sol Ring (C21) 472 *F*",
+    "type": "card"
+   },
+   {
+    "quantity": 1,
+    "name": "Lightning Bolt (2x2) 117 [Burn]",
+    "type": "card"
+   },
+   {
+    "quantity": 1,
+    "name": "Fire // Ice",
+    "type": "card"
+   },
+   {
+    "quantity": 2,
+    "name": "Tesouro",
+    "type": "card"
+   }
+  ],
+  "tokens": [],
+  "warnings": [
+   {
+    "line": 1,
+    "raw": "Sol Ring",
+    "reason": "does not match `N CardName` pattern"
+   },
+   {
+    "line": 4,
+    "raw": "Deck",
+    "reason": "does not match `N CardName` pattern"
+   },
+   {
+    "line": 5,
+    "raw": "Sideboard",
+    "reason": "does not match `N CardName` pattern"
+   },
+   {
+    "line": 6,
+    "raw": "SB: 2 Duress",
+    "reason": "does not match `N CardName` pattern"
+   },
+   {
+    "line": 9,
+    "raw": "Fichas:",
+    "reason": "does not match `N CardName` pattern"
+   }
+  ]
+ },
+ "def": {
+  "card:fire": [
+   "Scryfall",
+   "Fire // Ice",
+   "https://cards.scryfall.io/png/front/1/8/18303862-4726-4136-814f-157aa7006579.png?1783918420",
+   false
+  ],
+  "card:fire // ice": [
+   "Scryfall",
+   "Fire // Ice",
+   "https://cards.scryfall.io/png/front/1/8/18303862-4726-4136-814f-157aa7006579.png?1783918420",
+   false
+  ],
+  "card:arlinn, the pack's hope": [
+   "Scryfall",
+   "Arlinn, the Pack's Hope // Arlinn, the Moon's Fury",
+   "https://cards.scryfall.io/png/front/5/0/50d4b0df-a1d8-494f-a019-70ce34161320.png?1783925572",
+   true
+  ],
+  "card:cultivate": [
+   "Scryfall",
+   "Cultivate",
+   "https://cards.scryfall.io/png/front/e/6/e60deb92-f7dd-4f4e-9036-e47dd586f985.png?1783903229",
+   false
+  ],
+  "card:raio": [
+   "MPC Fill",
+   "Lightning Bolt (Full Art B)",
+   "https://drive.google.com/thumbnail?id=1taR38keSBJgplwmZkX3NETXQSblhPYSh&sz=w1600",
+   false
+  ]
+ },
+ "opt Sol Ring": {
+  "kB": 75,
+  "ms": 43,
+  "t": [
+   [
+    "Scryfall",
+    true,
+    143,
+    100
+   ],
+   [
+    "MPC Fill",
+    true,
+    661,
+    100
+   ]
+  ],
+  "nomes": [
+   [
+    "Sol Ring"
+   ],
+   [
+    "Sol Ring (Dom)",
+    "Sol Ring (Extended Dom)",
+    "Sol Ring (Extended Black Dom)",
+    "Sol Ring (Classic Promo Dom)"
+   ]
+  ]
+ },
+ "opt Forest": {
+  "kB": 74,
+  "ms": 4227,
+  "t": [
+   [
+    "Scryfall",
+    true,
+    175,
+    100
+   ],
+   [
+    "MPC Fill",
+    true,
+    1222,
+    100
+   ]
+  ],
+  "nomes": [
+   [
+    "Forest"
+   ],
+   [
+    "Forest (Unstable Adam Paquette)",
+    "Forest (Green Arrow)",
+    "Forest (Link)",
+    "Forest (Theros Adam Paquette)"
+   ]
+  ]
+ }
+}
