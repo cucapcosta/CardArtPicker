@@ -3,7 +3,9 @@ import { CARTA } from "./folha"
 import { lerArteLocal } from "./guardado"
 import type { ImagemPdf } from "./pdf"
 
-/** Lê a imagem direto da fonte; se o navegador não puder, pede ao servidor, uma de cada vez. */
+let pausaAte = 0
+
+/** Lê a imagem direto da fonte, insistindo; se não der, pede ao servidor. */
 export async function baixarImagem(arte: Arte, face: Face, tamanho: Tamanho): Promise<Blob> {
   if (fonteDe(arte) === "Sua arte") {
     const b = await lerArteLocal(arte.id)
@@ -12,13 +14,14 @@ export async function baixarImagem(arte: Arte, face: Face, tamanho: Tamanho): Pr
   }
   const url = urlDaArte(arte.id, tamanho, face)
   if (!url) throw new Error("arte sem endereço")
-  for (const endereco of [url, urlPeloServidor(url)]) {
-    try {
-      const r = await fetch(endereco)
-      if (r.ok && (r.headers.get("content-type") ?? "").startsWith("image/")) return await r.blob()
-    } catch {
-      // Tenta o próximo endereço.
-    }
+  for (let tentativa = 0; tentativa < 5; tentativa++) {
+    await new Promise(r => setTimeout(r, Math.max(0, pausaAte - Date.now())))
+    // A última tentativa é pelo servidor, para o navegador que não consegue ler a imagem direto.
+    const r = await fetch(tentativa < 4 ? url : urlPeloServidor(url)).catch(() => null)
+    if (r?.ok && (r.headers.get("content-type") ?? "").startsWith("image/")) return await r.blob()
+    if (r?.status === 404) break
+    // O Google recusa por alguns segundos quem pede muitas imagens seguidas: todas esperam juntas.
+    if (tentativa < 3) pausaAte = Math.max(pausaAte, Date.now() + 1000 * 2 ** tentativa)
   }
   throw new Error("a imagem não carregou")
 }

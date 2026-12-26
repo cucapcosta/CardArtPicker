@@ -192,7 +192,7 @@ export function Imprimir() {
                   width: `${(CARTA.largura / folha.largura) * 100}%`,
                   height: `${(CARTA.altura / folha.altura) * 100}%`,
                 }
-                return <div key={v} className="impr-vaga" style={lugar}><Carta arte={p.arte} face={p.face} tamanho="miniatura" alt={p.nome} /></div>
+                return <div key={v} className="impr-vaga" style={lugar}><Carta arte={p.arte} face={p.face} tamanho="tela" alt={p.nome} /></div>
               })}
             </div>
             <figcaption>Folha {i + 1} de {folhas.length}</figcaption>
