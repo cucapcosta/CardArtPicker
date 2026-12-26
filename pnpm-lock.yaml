@@ -73,6 +73,9 @@ importers:
       '@types/react':
         specifier: ^19.0.0
         version: 19.2.14
+      jszip:
+        specifier: ^3.10.1
+        version: 3.10.1
       tailwindcss:
         specifier: ^4.0.0
         version: 4.2.4

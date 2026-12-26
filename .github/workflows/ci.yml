@@ -29,6 +29,11 @@ jobs:
       - run: pnpm --filter cardartpicker test
       - run: pnpm --filter cardartpicker build
 
+      - run: pnpm --filter test test
+      - run: pnpm --filter test build
+        env:
+          NEXT_TELEMETRY_DISABLED: 1
+
       - run: pnpm --filter nextjs-demo build
         env:
           NEXT_TELEMETRY_DISABLED: 1
