@@ -110,7 +110,7 @@ export function Imprimir() {
       <main className="pp-main">
         <h1>Imprimir</h1>
         <p>Ainda não há cartas prontas neste aparelho.</p>
-        <Link className="pp-botao forte" href="/proposta/montador">Montar uma lista</Link>
+        <Link className="pp-botao forte" href="/proposta/montador">Montar lista</Link>
       </main>
     )
   }
@@ -125,7 +125,7 @@ export function Imprimir() {
         </p>
         {semArte.length > 0 && (
           <p className="pp-aviso atencao">
-            Sem arte, fora das folhas: {semArte.map(l => l.nome).join(", ")}. <Link className="pp-link" href="/proposta/montador">Resolver no montador</Link>
+            Sem arte, fora das folhas: {semArte.map(l => l.nome).join(", ")}. <Link className="pp-link" href="/proposta/montador">Corrigir</Link>
           </p>
         )}
 
@@ -144,7 +144,7 @@ export function Imprimir() {
         <fieldset className="pp-escolha">
           <legend>Qualidade</legend>
           <label><input type="radio" name="dpi" checked={dpi === 300} onChange={() => setDpi(300)} /><span>300 dpi</span></label>
-          <label><input type="radio" name="dpi" checked={dpi === 600} onChange={() => setDpi(600)} /><span>600 dpi, mais pesado</span></label>
+          <label><input type="radio" name="dpi" checked={dpi === 600} onChange={() => setDpi(600)} /><span>600 dpi</span></label>
         </fieldset>
         <label className="pp-marcar"><input type="checkbox" checked={cortes} onChange={e => setCortes(e.target.checked)} /> Linhas de corte</label>
         {temVerso && (
@@ -153,8 +153,8 @@ export function Imprimir() {
 
         <div className="pp-acoes">
           <button type="button" className="pp-botao forte" disabled={trabalho !== null} onClick={() => void gerar("pdf")}>Baixar PDF</button>
-          <button type="button" className="pp-botao" disabled={trabalho !== null} onClick={() => void gerar("zip-corte")}>ZIP com as cartas cortadas</button>
-          <button type="button" className="pp-botao" disabled={trabalho !== null} onClick={() => void gerar("zip-sangria")}>ZIP com sangria, para gráfica</button>
+          <button type="button" className="pp-botao" disabled={trabalho !== null} onClick={() => void gerar("zip-corte")}>ZIP cortado</button>
+          <button type="button" className="pp-botao" disabled={trabalho !== null} onClick={() => void gerar("zip-sangria")}>ZIP com sangria</button>
         </div>
         <div aria-live="polite">
           {trabalho && (
@@ -172,7 +172,7 @@ export function Imprimir() {
           )}
           {resultado && <p className="pp-aviso">{resultado}</p>}
         </div>
-        <p className="pp-fraco">O arquivo é montado neste aparelho. As artes de fã vêm com sangria, e o corte já sai certo no PDF.</p>
+        <p className="pp-fraco">O PDF e o ZIP cortado saem em 63&nbsp;×&nbsp;88&nbsp;mm. O ZIP com sangria é para mandar à gráfica.</p>
       </div>
 
       <div className="impr-folhas">

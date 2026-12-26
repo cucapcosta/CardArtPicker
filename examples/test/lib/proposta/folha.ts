@@ -3,7 +3,7 @@ export const CARTA = { largura: 63, altura: 88 }
 
 export const PAPEIS = {
   a4: { nome: "A4", largura: 210, altura: 297 },
-  carta: { nome: "Carta (Letter)", largura: 215.9, altura: 279.4 },
+  carta: { nome: "Carta", largura: 215.9, altura: 279.4 },
   a3: { nome: "A3", largura: 297, altura: 420 },
 } as const
 

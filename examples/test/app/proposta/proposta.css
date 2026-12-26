@@ -114,6 +114,7 @@
 .opc-grade button[aria-pressed="true"] .pp-carta { box-shadow: 0 0 0 3px var(--papel), 0 0 0 6px var(--verde); }
 .opc-grade button:hover .opc-origem { color: var(--tinta); }
 .opc-origem { display: block; margin-top: 0.4rem; font-size: 0.84rem; line-height: 1.3; color: var(--fraco); overflow-wrap: anywhere; }
+.opc-mais { display: flex; align-items: center; gap: 1rem; }
 @media (max-width: 40rem) { .opc { height: 100dvh; border-radius: 0; margin: 0; } }
 
 /* Imprimir */
@@ -121,7 +122,8 @@
 @media (min-width: 56rem) { .impr { grid-template-columns: 24rem minmax(0, 1fr); gap: 3rem; } .impr-ajustes { position: sticky; top: 1.5rem; align-self: start; } }
 .impr-ajustes { display: grid; gap: 0.9rem; min-width: 0; }
 .impr-ajustes .pp-acoes { margin-top: 0.2rem; }
-.impr-ajustes .pp-acoes .pp-botao { flex: 1 1 100%; }
+.impr-ajustes .pp-acoes .pp-botao { flex: 1 1 9rem; }
+.impr-ajustes .pp-acoes .forte { flex-basis: 100%; }
 .impr-ajustes .pp-aviso { margin-top: 0; }
 .impr-progresso { display: flex; align-items: center; gap: 0.8rem; font-variant-numeric: tabular-nums; }
 .impr-progresso progress { flex: 1; height: 0.5rem; accent-color: var(--verde); }

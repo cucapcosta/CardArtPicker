@@ -96,10 +96,10 @@ export function Opcoes({ linha, aoEscolher, aoSeparar, aoEnviar, aoFechar }: {
           </div>
           <div className="opc-extras">
             {linha.quantidade > 1 && (
-              <button type="button" className="pp-link" onClick={aoSeparar}>Separar uma cópia para usar outra arte</button>
+              <button type="button" className="pp-link" onClick={aoSeparar}>Separar cópia</button>
             )}
             <label className="pp-link">
-              Usar uma imagem minha
+              Enviar imagem
               <input
                 type="file"
                 accept="image/png,image/jpeg,image/webp"
@@ -125,9 +125,10 @@ export function Opcoes({ linha, aoEscolher, aoSeparar, aoEnviar, aoFechar }: {
           {estado === "falhou" && <p className="pp-aviso atencao">As artes não carregaram. Feche e abra de novo para tentar outra vez.</p>}
           {estado === "parado" && visiveis.length === 0 && <p className="pp-fraco">Nenhuma arte com esse filtro.</p>}
           {estado === "parado" && temMais && (
-            <button type="button" className="pp-botao" onClick={() => setPagina(p => p + 1)}>
-              Ver mais artes ({artes.length} de {somaTotal})
-            </button>
+            <div className="opc-mais">
+              <span className="pp-fraco">{artes.length} de {somaTotal} artes</span>
+              <button type="button" className="pp-botao" onClick={() => setPagina(p => p + 1)}>Ver mais</button>
+            </div>
           )}
         </div>
       </div>

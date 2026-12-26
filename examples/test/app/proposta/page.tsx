@@ -16,13 +16,12 @@ const COMPARA: Array<{ o: string; hoje: string; proposta: string }> = [
   { o: "Recarregar a página", hoje: "Perde tudo", proposta: "A lista volta como estava" },
 ]
 
-function Ganho({ titulo, hoje, proposta, esforco, href, chamada }: {
+function Ganho({ titulo, hoje, proposta, esforco, href }: {
   titulo: string
   hoje: ReactNode
   proposta: ReactNode
   esforco: Esforco
   href?: string
-  chamada?: string
 }) {
   return (
     <li className="prop-ganho">
@@ -32,8 +31,8 @@ function Ganho({ titulo, hoje, proposta, esforco, href, chamada }: {
         <div><dt>Proposta</dt><dd>{proposta}</dd></div>
       </dl>
       <p className="prop-pe">
-        <span className="pp-fraco">Esforço {esforco}{href ? " para levar à página principal" : ""}</span>
-        {href && <Link className="pp-botao" href={href}>{chamada}</Link>}
+        <span className="pp-fraco">Esforço {esforco}</span>
+        {href && <Link className="pp-botao" href={href} aria-label={`Testar: ${titulo}`}>Testar</Link>}
       </p>
     </li>
   )
@@ -68,7 +67,6 @@ export default function Pagina() {
             proposta="Duas colunas, cópias juntas com contador e uma barra fixa com o próximo passo. Trocar a arte vale para as quatro cópias; separar uma continua possível."
             esforco="médio"
             href="/proposta/montador"
-            chamada="Abrir o montador"
           />
           <Ganho
             titulo="Imagens do tamanho da tela"
@@ -76,7 +74,6 @@ export default function Pagina() {
             proposta="Uma versão de até 520 px na tela. O arquivo grande só é baixado na hora de gerar o PDF."
             esforco="pequeno"
             href="/proposta/velocidade"
-            chamada="Medir a diferença"
           />
           <Ganho
             titulo="PDF pronto para cortar"
@@ -84,7 +81,6 @@ export default function Pagina() {
             proposta="Folhas A4, Carta ou A3 em tamanho real, com linhas de corte e verso das cartas de duas faces. O ZIP continua, com ou sem sangria."
             esforco="médio"
             href="/proposta/imprimir"
-            chamada="Gerar uma folha"
           />
           <Ganho
             titulo="Lista salva e link para mandar"
@@ -92,7 +88,6 @@ export default function Pagina() {
             proposta="Tudo fica salvo no aparelho. Um link leva a lista com as mesmas artes para outra pessoa, sem banco de dados e sem conta."
             esforco="pequeno"
             href="/proposta/montador"
-            chamada="Montar e copiar o link"
           />
           <Ganho
             titulo="Ler as listas como elas vêm"
@@ -100,7 +95,6 @@ export default function Pagina() {
             proposta="Esses formatos são lidos, em português ou inglês. O que não der para entender aparece na tela, com a linha."
             esforco="pequeno"
             href="/proposta/montador"
-            chamada="Colar uma lista"
           />
           <Ganho
             titulo="A arte certa primeiro"
@@ -108,7 +102,6 @@ export default function Pagina() {
             proposta="Você escolhe começar pela arte oficial ou pela de fã, e o site corrige sozinho. A carta com o nome pedido vem antes das parecidas."
             esforco="pequeno"
             href="/proposta/montador"
-            chamada="Ver no montador"
           />
         </ol>
 
@@ -120,7 +113,6 @@ export default function Pagina() {
             proposta="O navegador monta o PDF e o ZIP. O servidor só entra se uma imagem não puder ser lida direto, e aí uma de cada vez."
             esforco="pequeno"
             href="/proposta/imprimir"
-            chamada="Testar"
           />
           <Ganho
             titulo="Deixar o servidor dormir sem visitas"
@@ -152,7 +144,7 @@ export default function Pagina() {
         <p className="pp-fraco">
           A lista é a de exemplo da página inicial, com 22 cartas, aberta em 26 de dezembro de 2026 em um navegador que
           simula um iPhone 13. Hoje ela abre 8 artes, e a proposta abre 9, porque acha também a carta de duas faces.
-          A memória foi medida com o mesmo código fora do Railway. O esforço e o custo por mês são estimativas.
+          A memória foi medida com o mesmo código fora do Railway. O esforço, para levar cada melhoria à página principal, e o custo por mês são estimativas.
         </p>
       </main>
     </>

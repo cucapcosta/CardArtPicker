@@ -180,8 +180,8 @@ export function Montador() {
           spellCheck={false}
         />
         <div className="pp-acoes">
-          <button type="button" className="pp-botao forte" disabled={texto.trim() === ""} onClick={() => montar(texto)}>Montar lista</button>
-          <button type="button" className="pp-botao" onClick={() => { setTexto(EXEMPLO); montar(EXEMPLO) }}>Usar um exemplo</button>
+          <button type="button" className="pp-botao forte" disabled={texto.trim() === ""} onClick={() => montar(texto)}>Montar</button>
+          <button type="button" className="pp-botao" onClick={() => { setTexto(EXEMPLO); montar(EXEMPLO) }}>Exemplo</button>
         </div>
       </details>
 
@@ -191,7 +191,7 @@ export function Montador() {
           <p className="pp-aviso">
             Esta lista veio do link.{" "}
             <button type="button" className="pp-link" onClick={() => { setLinhas(anterior); setTexto(comoTexto(anterior)); setAnterior(null) }}>
-              Voltar para a que estava aqui
+              Desfazer
             </button>
           </p>
         )}
@@ -234,7 +234,7 @@ export function Montador() {
             {(["Scryfall", "MPC Fill"] as const).map(f => (
               <label key={f}>
                 <input type="radio" name="fonte" checked={preferida === f} onChange={() => trocarPreferida(f)} />
-                <span>{f === "Scryfall" ? "Oficial" : "De fã, com sangria"}</span>
+                <span>{f === "Scryfall" ? "Oficial" : "De fã"}</span>
               </label>
             ))}
           </fieldset>
@@ -266,7 +266,7 @@ export function Montador() {
         <div className="mont-barra">
           <button type="button" className="pp-botao" onClick={() => void compartilhar()}>Copiar link</button>
           {paraImprimir > 0 && (
-            <Link className="pp-botao forte" href="/proposta/imprimir">Imprimir {paraImprimir} {paraImprimir === 1 ? "carta" : "cartas"}</Link>
+            <Link className="pp-botao forte" href="/proposta/imprimir">Imprimir</Link>
           )}
         </div>
       )}
@@ -321,7 +321,7 @@ function Item({ linha, aoAbrir, aoContar, aoCorrigir }: {
             <Carta arte={arte} face={verso ? "verso" : "frente"} tamanho="tela" alt="" />
           </button>
           {arte.temVerso && (
-            <button type="button" className="mont-virar" onClick={() => setVerso(v => !v)}>{verso ? "Ver frente" : "Ver verso"}</button>
+            <button type="button" className="mont-virar" onClick={() => setVerso(v => !v)}>Virar</button>
           )}
         </div>
       ) : estado === "nao-achou" ? (

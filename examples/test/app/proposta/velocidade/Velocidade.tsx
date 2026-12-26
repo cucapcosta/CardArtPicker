@@ -68,7 +68,7 @@ export function Velocidade() {
         Gasta perto de 20 MB da sua internet.
       </p>
       <button type="button" className="pp-botao forte" disabled={estado === "medindo"} onClick={() => void medir()}>
-        {estado === "medindo" ? "Medindo" : hoje ? "Medir de novo" : "Medir neste aparelho"}
+        {estado === "medindo" ? "Medindo" : hoje ? "Medir de novo" : "Medir"}
       </button>
       {estado === "falhou" && <p className="pp-aviso atencao">A busca das cartas não respondeu. Tente de novo em um minuto.</p>}
       {vezes > 0 && <p className="velo-placar" aria-live="polite">A proposta baixa <strong>{numero(vezes, 0)} vezes menos</strong> dados.</p>}
