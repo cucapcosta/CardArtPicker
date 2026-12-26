@@ -2,7 +2,8 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest"
 import { setupServer } from "msw/node"
 import { http, HttpResponse } from "msw"
 import JSZip from "jszip"
-import { buildZip } from "./download.js"
+import { buildZip, createDownloadHandler } from "./download.js"
+import { createPicker } from "../createPicker.js"
 import type { CardOption } from "../types.js"
 
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
@@ -102,5 +103,55 @@ describe("buildZip", () => {
     const blob = await buildZip(selections, resolver, { attempts: 1 })
     const zip = await JSZip.loadAsync(await blob.arrayBuffer())
     expect(Object.keys(zip.files)).toHaveLength(1)
+  })
+})
+
+describe("download route", () => {
+  const picker = createPicker({ sources: [] })
+  const download = async (imageUrl: string, extraHosts?: RegExp[], extra: Partial<CardOption> = {}) => {
+    const res = await createDownloadHandler(picker, extraHosts ? { extraHosts } : {})(new Request("https://app.test/api/cardartpicker/download", {
+      method: "POST",
+      body: JSON.stringify({ selections: [{ slotId: "s", optionId: "a:x", quantity: 1 }], options: { "a:x": opt("x", { imageUrl, ...extra }) } }),
+    }))
+    const zip = await JSZip.loadAsync(await res.arrayBuffer())
+    return { files: Object.keys(zip.files).length, failed: res.headers.get("X-Failed-Slots") }
+  }
+  let reached: string[] = []
+  const track = ({ request }: { request: Request }) => { reached.push(request.url); return HttpResponse.arrayBuffer(PNG.buffer) }
+
+  it("fetches images from the built-in sources and uploaded ones", async () => {
+    server.use(http.get("https://cards.scryfall.io/png/x.png", track))
+    expect(await download("https://cards.scryfall.io/png/x.png")).toEqual({ files: 1, failed: null })
+    expect(await download(`data:image/png;base64,${Buffer.from(PNG).toString("base64")}`)).toEqual({ files: 1, failed: null })
+  })
+
+  it("does not request any other address", async () => {
+    reached = []
+    server.use(http.all("*", track))
+    const refused = [
+      "http://127.0.0.1:3000/x.png", "http://service.internal/x.png", "https://169.254.169.254/x", "https://images.test/x.png",
+      "http://cards.scryfall.io/x.png", "https://cards.scryfall.io:8443/x.png", "https://cards.scryfall.io.evil.test/x.png",
+      "https://cards.scryfall.io@evil.test/x.png", "https://app.test/img?u=http%3A%2F%2F127.0.0.1%2Fx", "file:///etc/hosts", "data:text/html,x", "/x.png",
+    ]
+    for (const url of refused) expect(await download(url), url).toEqual({ files: 0, failed: "s" })
+    expect(await download("https://cards.scryfall.io/x.png", undefined, { backImageUrl: "http://127.0.0.1/x.png" })).toEqual({ files: 0, failed: "s" })
+    expect(reached).toEqual(["https://cards.scryfall.io/x.png"])
+  })
+
+  it("follows redirects only between allowed hosts", async () => {
+    reached = []
+    server.use(
+      http.get("https://drive.google.com/ok", () => new HttpResponse(null, { status: 302, headers: { Location: "https://lh3.googleusercontent.com/d/ok" } })),
+      http.get("https://drive.google.com/out", () => new HttpResponse(null, { status: 302, headers: { Location: "http://127.0.0.1/x.png" } })),
+      http.get("https://lh3.googleusercontent.com/d/ok", track),
+      http.get("http://127.0.0.1/x.png", track),
+    )
+    expect(await download("https://drive.google.com/ok")).toEqual({ files: 1, failed: null })
+    expect(await download("https://drive.google.com/out")).toEqual({ files: 0, failed: "s" })
+    expect(reached).toEqual(["https://lh3.googleusercontent.com/d/ok"])
+  })
+
+  it("accepts the hosts of the consumer's own sources", async () => {
+    expect(await download("https://images.test/x.png", [/^images\.test$/])).toEqual({ files: 1, failed: null })
   })
 })

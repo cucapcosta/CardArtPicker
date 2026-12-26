@@ -1,14 +1,6 @@
-type CacheEntry = { bytes: Uint8Array; contentType: string; lastAccess: number }
+import { SOURCE_IMAGE_HOSTS } from "./imageHosts.js"
 
-const ALLOWED_HOSTS: RegExp[] = [
-  /^lh\d+\.googleusercontent\.com$/,
-  /^drive\.google\.com$/,
-  /^drive\.usercontent\.google\.com$/,
-  /^cards\.scryfall\.io$/,
-  /^c\d+\.scryfall\.com$/,
-  /^api\.scryfall\.com$/,
-  /^img\.scryfall\.com$/,
-]
+type CacheEntry = { bytes: Uint8Array; contentType: string; lastAccess: number }
 
 export type ImageProxyOptions = {
   maxBytes?: number
@@ -20,7 +12,7 @@ export type ImageProxyOptions = {
 export function createImageProxy(opts: ImageProxyOptions = {}) {
   const max = opts.maxBytes ?? 200 * 1024 * 1024
   const timeout = opts.fetchTimeoutMs ?? 15_000
-  const hosts = opts.allowedHosts ?? ALLOWED_HOSTS
+  const hosts = opts.allowedHosts ?? SOURCE_IMAGE_HOSTS
   const upstreamMax = opts.upstreamConcurrency ?? 6
   const cache = new Map<string, CacheEntry>()
   const inflight = new Map<string, Promise<CacheEntry>>()

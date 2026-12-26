@@ -60,7 +60,7 @@ A `lightning-bolt-alt.png` in `public/my-proxies/` will appear in the picker for
 
 ## `getImage` override
 
-By default the download route fetches `option.imageUrl` directly. Implement `getImage` when:
+By default the download route fetches `option.imageUrl` directly, from the built-in sources' hosts and those you list in `createHandlers(picker, { download: { extraHosts } })`. Implement `getImage` when:
 
 - Your URLs need short-lived signed access (S3 with private bucket, GCS, etc.)
 - The catalog stores binary blobs in a database

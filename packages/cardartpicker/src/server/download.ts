@@ -3,11 +3,14 @@ import pLimit from "p-limit"
 import type { CardOption, Picker, Selection } from "../types.js"
 import { withRetry } from "../retry.js"
 import { USER_AGENT } from "../sources/fetch.js"
+import { fetchFromHosts, ImageUrlError, SOURCE_IMAGE_HOSTS } from "./imageHosts.js"
 
 export type BuildZipOptions = {
   concurrency?: number
   attempts?: number
   timeoutMs?: number
+  /** Hosts images may be fetched from. Leave unset only when the option URLs are your own, not the client's. */
+  allowedHosts?: RegExp[]
 }
 
 function slugify(name: string): string {
@@ -39,7 +42,8 @@ async function fetchImage(
     const ctrl = new AbortController()
     const t = setTimeout(() => ctrl.abort(), opts.timeoutMs ?? 30_000)
     try {
-      const res = await fetch(url, { signal: ctrl.signal, headers: { "User-Agent": USER_AGENT } })
+      const init = { signal: ctrl.signal, headers: { "User-Agent": USER_AGENT } }
+      const res = opts.allowedHosts ? await fetchFromHosts(url, opts.allowedHosts, init) : await fetch(url, init)
       if (!res.ok) throw Object.assign(new Error(`image ${res.status}`), { status: res.status })
       // Google Drive answers throttled/blocked requests with a 200 HTML page.
       const type = res.headers.get("content-type") ?? ""
@@ -51,6 +55,7 @@ async function fetchImage(
     baseDelayMs: 250,
     // A 4xx other than timeout/throttling won't change on retry.
     shouldRetry: e => {
+      if (e instanceof ImageUrlError) return false
       const status = (e as { status?: number }).status
       return status === undefined || status >= 500 || status === 408 || status === 429
     },
@@ -106,7 +111,14 @@ export async function buildZip(
   return Object.assign(blob, { failures })
 }
 
-export function createDownloadHandler(picker: Picker) {
+export type DownloadOptions = {
+  /** Image hosts of your own sources, added to those of the built-in ones. */
+  extraHosts?: RegExp[]
+}
+
+export function createDownloadHandler(picker: Picker, opts: DownloadOptions = {}) {
+  // The option URLs come in the request, so they are only fetched from hosts known to serve images.
+  const allowedHosts = [...SOURCE_IMAGE_HOSTS, ...(opts.extraHosts ?? [])]
   return async function downloadRoute(req: Request): Promise<Response> {
     let body: { selections: Selection[]; options?: Record<string, CardOption> } | undefined
     try { body = await req.json() } catch {
@@ -118,7 +130,7 @@ export function createDownloadHandler(picker: Picker) {
     picker.config.onDownloadStart?.(body.selections)
     const optionsMap = body.options ?? {}
     const resolver = async (optionId: string) => optionsMap[optionId] ?? null
-    const zip = await buildZip(body.selections, resolver, {}, picker)
+    const zip = await buildZip(body.selections, resolver, { allowedHosts }, picker)
     picker.config.onDownloadComplete?.(zip)
     const filename = picker.config.downloadFilename?.({ selections: body.selections }) ?? "proxies.zip"
     const failed = (zip as unknown as { failures?: Array<{ slotId: string }> }).failures ?? []
