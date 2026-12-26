@@ -120,6 +120,12 @@ Headers:
   X-Failed-Slots: slot-3,slot-7    (only if some images failed)
 ```
 
+Images are fetched over https from the hosts of the built-in sources, plus uploaded `data:` images; anything else is reported in `X-Failed-Slots`. If your own source serves images from another host, add it:
+
+```ts
+export const { GET, POST } = createHandlers(picker, { download: { extraHosts: [/^cdn\.example\.com$/] } })
+```
+
 The client passes the option map alongside selections so the server doesn't have to re-resolve options from the cache. Filename is controlled by `downloadFilename` in `PickerConfig` (default `"proxies.zip"`).
 
 DFC handling: if `option.backImageUrl` is set, two files are emitted per slot named `card-name 1.png` and `card-name 2.png`. Quantity > 1 produces `card-name-copy1.png`, `card-name-copy2.png`, etc.
