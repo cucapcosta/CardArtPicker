@@ -1,0 +1,197 @@
+   ▲ Next.js 15.5.15
+   - Local:        http://127.0.0.1:3000
+   - Network:      http://127.0.0.1:3000
+
+ ✓ Starting...
+ ✓ Ready in 149ms
+[mpc] loaded /tmp/data/mpcfill-index.json (mtime 2026-12-26T07:34:22.197Z, 31729 card names, 480 token names)
+[cardartpicker] source.failure {
+  source: 'Scryfall',
+  code: 'error',
+  message: 'Scryfall 429: {\n' +
+    '  "object": "error",\n' +
+    '  "code": "rate_limited",\n' +
+    '  "status": 429,\n' +
+    '  "details": "You are being rate-limited, try again after 60 seconds. DO NOT IGNORE THIS WARNING, FAILURE TO ACT WILL RESULT IN A NETWORK BLOCK. Scryfall requires you to constrain API usage, please see the documentation at https://scryfall.com/docs/api/rate-limits"\n' +
+    '}'
+}
+[cardartpicker] source.failure {
+  source: 'Scryfall',
+  code: 'error',
+  message: 'Scryfall 429: waiting for the rate limit to clear'
+}
+[cardartpicker] source.failure {
+  source: 'Scryfall',
+  code: 'error',
+  message: 'Scryfall 429: waiting for the rate limit to clear'
+}
+[cardartpicker] source.failure {
+  source: 'Scryfall',
+  code: 'error',
+  message: 'Scryfall 429: waiting for the rate limit to clear'
+}
+[cardartpicker] source.failure {
+  source: 'Scryfall',
+  code: 'error',
+  message: 'Scryfall 429: waiting for the rate limit to clear'
+}
+[cardartpicker] source.failure {
+  source: 'Scryfall',
+  code: 'error',
+  message: 'Scryfall 429: waiting for the rate limit to clear'
+}
+[cardartpicker] source.failure {
+  source: 'Scryfall',
+  code: 'error',
+  message: 'Scryfall 429: waiting for the rate limit to clear'
+}
+[cardartpicker] source.failure {
+  source: 'Scryfall',
+  code: 'error',
+  message: 'Scryfall 429: waiting for the rate limit to clear'
+}
+[cardartpicker] source.failure {
+  source: 'Scryfall',
+  code: 'error',
+  message: 'Scryfall 429: waiting for the rate limit to clear'
+}
+[cardartpicker] source.failure {
+  source: 'Scryfall',
+  code: 'error',
+  message: 'Scryfall 429: waiting for the rate limit to clear'
+}
+[cardartpicker] source.failure {
+  source: 'Scryfall',
+  code: 'error',
+  message: 'Scryfall 429: waiting for the rate limit to clear'
+}
+[cardartpicker] source.failure {
+  source: 'Scryfall',
+  code: 'error',
+  message: 'Scryfall 429: waiting for the rate limit to clear'
+}
+[cardartpicker] source.failure {
+  source: 'Scryfall',
+  code: 'error',
+  message: 'Scryfall 429: waiting for the rate limit to clear'
+}
+[cardartpicker] source.failure {
+  source: 'Scryfall',
+  code: 'error',
+  message: 'Scryfall 429: waiting for the rate limit to clear'
+}
+[cardartpicker] source.failure {
+  source: 'Scryfall',
+  code: 'error',
+  message: 'Scryfall 429: waiting for the rate limit to clear'
+}
+[cardartpicker] source.failure {
+  source: 'Scryfall',
+  code: 'error',
+  message: 'Scryfall 429: waiting for the rate limit to clear'
+}
+[cardartpicker] source.failure {
+  source: 'Scryfall',
+  code: 'error',
+  message: 'Scryfall 429: waiting for the rate limit to clear'
+}
+[cardartpicker] source.failure {
+  source: 'Scryfall',
+  code: 'error',
+  message: 'Scryfall 429: waiting for the rate limit to clear'
+}
+[cardartpicker] source.failure {
+  source: 'Scryfall',
+  code: 'error',
+  message: 'Scryfall 429: waiting for the rate limit to clear'
+}
+[cardartpicker] source.failure {
+  source: 'Scryfall',
+  code: 'error',
+  message: 'Scryfall 429: waiting for the rate limit to clear'
+}
+[cardartpicker] source.failure {
+  source: 'Scryfall',
+  code: 'error',
+  message: 'Scryfall 429: waiting for the rate limit to clear'
+}
+[cardartpicker] source.failure {
+  source: 'Scryfall',
+  code: 'error',
+  message: 'Scryfall 429: waiting for the rate limit to clear'
+}
+[cardartpicker] source.failure {
+  source: 'Scryfall',
+  code: 'error',
+  message: 'Scryfall 429: waiting for the rate limit to clear'
+}
+[cardartpicker] source.failure {
+  source: 'Scryfall',
+  code: 'error',
+  message: 'Scryfall 429: waiting for the rate limit to clear'
+}
+[cardartpicker] source.failure {
+  source: 'Scryfall',
+  code: 'error',
+  message: 'Scryfall 429: waiting for the rate limit to clear'
+}
+[cardartpicker] source.failure {
+  source: 'Scryfall',
+  code: 'error',
+  message: 'Scryfall 429: waiting for the rate limit to clear'
+}
+[cardartpicker] source.failure {
+  source: 'Scryfall',
+  code: 'error',
+  message: 'Scryfall 429: waiting for the rate limit to clear'
+}
+[cardartpicker] source.failure {
+  source: 'Scryfall',
+  code: 'error',
+  message: 'Scryfall 429: waiting for the rate limit to clear'
+}
+[cardartpicker] source.failure {
+  source: 'Scryfall',
+  code: 'error',
+  message: 'Scryfall 429: waiting for the rate limit to clear'
+}
+[cardartpicker] source.failure {
+  source: 'Scryfall',
+  code: 'error',
+  message: 'Scryfall 429: waiting for the rate limit to clear'
+}
+[cardartpicker] source.failure {
+  source: 'Scryfall',
+  code: 'error',
+  message: 'Scryfall 429: waiting for the rate limit to clear'
+}
+[cardartpicker] source.failure {
+  source: 'Scryfall',
+  code: 'error',
+  message: 'Scryfall 429: waiting for the rate limit to clear'
+}
+[cardartpicker] source.failure {
+  source: 'Scryfall',
+  code: 'error',
+  message: 'Scryfall 429: waiting for the rate limit to clear'
+}
+[cardartpicker] source.failure {
+  source: 'Scryfall',
+  code: 'error',
+  message: 'Scryfall 429: waiting for the rate limit to clear'
+}
+[cardartpicker] source.failure {
+  source: 'Scryfall',
+  code: 'error',
+  message: 'Scryfall 429: waiting for the rate limit to clear'
+}
+[cardartpicker] source.failure {
+  source: 'Scryfall',
+  code: 'error',
+  message: 'Scryfall 429: waiting for the rate limit to clear'
+}
+[cardartpicker] source.failure {
+  source: 'Scryfall',
+  code: 'error',
+  message: 'Scryfall 429: waiting for the rate limit to clear'
+}
