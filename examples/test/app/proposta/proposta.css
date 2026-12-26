@@ -122,7 +122,7 @@
 @media (min-width: 56rem) { .impr { grid-template-columns: 24rem minmax(0, 1fr); gap: 3rem; } .impr-ajustes { position: sticky; top: 1.5rem; align-self: start; } }
 .impr-ajustes { display: grid; gap: 0.9rem; min-width: 0; }
 .impr-ajustes .pp-acoes { margin-top: 0.2rem; }
-.impr-ajustes .pp-acoes .pp-botao { flex: 1 1 9rem; }
+.impr-ajustes .pp-acoes .pp-botao { flex: 1 1 9rem; padding-inline: 0.5rem; white-space: nowrap; }
 .impr-ajustes .pp-acoes .forte { flex-basis: 100%; }
 .impr-ajustes .pp-aviso { margin-top: 0; }
 .impr-progresso { display: flex; align-items: center; gap: 0.8rem; font-variant-numeric: tabular-nums; }
