@@ -22,6 +22,10 @@ Auth via `Authorization: Bearer $REINDEX_SECRET`. UI prompts for the secret on l
 
 Reindex must run from a clean IP (Cloudflare 1015 ban risk). If Railway's egress IP is banned, use the Upload button with a JSON built locally instead.
 
+## Páginas de proposta
+
+`/proposta` compara o app de hoje com as melhorias propostas, e leva às versões que já funcionam: `/proposta/montador`, `/proposta/imprimir` e `/proposta/velocidade`. São rotas de teste: ficam fora dos buscadores (`noindex`) e nenhuma página do app aponta para elas. O código está em `app/proposta` e `lib/proposta`, com testes em `tests/` (`pnpm --filter test test`).
+
 ## API
 
 | Route | Auth | Purpose |
